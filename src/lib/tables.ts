@@ -98,7 +98,10 @@ export const ATTACK_LABELS: Record<AttackKind, string> = {
 	spell: 'Spell',
 };
 
-export const CREATURE_TYPES = ['Humanoid', 'Beastly', 'Undead', 'Ooze', 'Construct', 'Mutated', 'Elemental'];
+export const CREATURE_TYPES = [
+	'Humanoid', 'Beastly', 'Undead', 'Ooze', 'Construct', 'Mutated', 'Elemental',
+	'Eldritch', 'Infernal', 'Celestial', 'Fey', 'Plant', 'Dragon',
+];
 
 export const DAMAGE_TYPES: Record<AttackKind, Weighted<string>> = {
 	melee: [['Bludgeoning', 120], ['Piercing', 108], ['Slashing', 53]],
