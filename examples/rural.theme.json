@@ -1,0 +1,544 @@
+{
+	"id": "rural",
+	"name": "Rural",
+	"description": "Badly rendered small town: everyone knows everyone. Draft from the Mob Kit doc.",
+	"mobs": [
+		{
+			"name": "Moonshine Ooze",
+			"creature": "Ooze",
+			"role": "caster",
+			"size": 4,
+			"attacks": [
+				{
+					"name": "Corn Liquor Spray",
+					"kind": "spell",
+					"damageType": "Poison",
+					"rangeFt": 15,
+					"area": {
+						"field": "cone",
+						"feet": 15
+					},
+					"debuff": {
+						"name": "Woozy",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Still Explosion",
+					"kind": "spell",
+					"damageType": "Fire",
+					"rangeFt": 10,
+					"area": {
+						"field": "radius",
+						"feet": 10
+					},
+					"debuff": {
+						"name": "Burned",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Mason Jar Lob",
+					"kind": "ranged",
+					"damageType": "Bludgeoning",
+					"rangeFt": 30
+				},
+				{
+					"name": "Sticky Engulf",
+					"kind": "melee",
+					"damageType": "Acid",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Held",
+						"on": "hit"
+					}
+				}
+			],
+			"traits": [
+				{
+					"name": "190 Proof",
+					"details": "Fire damage against it is doubled, and it explodes for its Still Explosion when killed."
+				},
+				{
+					"name": "Bootleg Batch",
+					"details": "Drops a jar that heals one HB slot and inflicts Woozy."
+				},
+				{
+					"name": "Revenuer-Shy",
+					"details": "Flees when it sees anything with a badge or a uniform."
+				},
+				{
+					"name": "Family Recipe",
+					"details": "Two Moonshine Oozes that touch merge into one with both Health Bars."
+				}
+			]
+		},
+		{
+			"name": "Porch Sitter",
+			"creature": "Humanoid",
+			"role": "sneak",
+			"size": 4,
+			"attacks": [
+				{
+					"name": "Rock Salt Shotgun",
+					"kind": "ranged",
+					"damageType": "Piercing",
+					"rangeFt": 20,
+					"area": {
+						"field": "cone",
+						"feet": 20
+					}
+				},
+				{
+					"name": "Rocking Chair Ambush",
+					"kind": "melee",
+					"damageType": "Bludgeoning",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Take Down",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Gossip Holler",
+					"kind": "spell",
+					"damageType": "Sonic",
+					"rangeFt": 30,
+					"debuff": {
+						"name": "Terrified",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Spit Cup Fling",
+					"kind": "ranged",
+					"damageType": "Acid",
+					"rangeFt": 20,
+					"debuff": {
+						"name": "Queasy",
+						"on": "hit"
+					}
+				}
+			],
+			"traits": [
+				{
+					"name": "Knows Everybody",
+					"details": "When it sees crawlers, one more Mob from this Neighborhood arrives next round."
+				},
+				{
+					"name": "Never Leaves the Porch",
+					"details": "Can't move off its porch, but gets +2 DR there."
+				},
+				{
+					"name": "Seen It All",
+					"details": "Can't be surprised."
+				},
+				{
+					"name": "Sweet Tea",
+					"details": "Once per fight, heals an ally one HB slot."
+				}
+			]
+		},
+		{
+			"name": "Feral Coonhound",
+			"creature": "Beastly",
+			"role": "skirmisher",
+			"size": 2,
+			"attacks": [
+				{
+					"name": "Bite and Shake",
+					"kind": "melee",
+					"damageType": "Piercing",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Held",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Baying",
+					"kind": "spell",
+					"damageType": "Sonic",
+					"rangeFt": 30,
+					"area": {
+						"field": "cone",
+						"feet": 30
+					},
+					"notes": "Alerts every Mob within earshot."
+				},
+				{
+					"name": "Tree 'Em",
+					"kind": "melee",
+					"damageType": "Bludgeoning",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Pinned to a Surface",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Muddy Pounce",
+					"kind": "melee",
+					"damageType": "Slashing",
+					"rangeFt": 10
+				}
+			],
+			"traits": [
+				{
+					"name": "Pack Hunter",
+					"details": "+2 to-hit when another Coonhound is next to the target."
+				},
+				{
+					"name": "Nose for Trouble",
+					"details": "Tracks crawlers through any Stealth."
+				},
+				{
+					"name": "Good Boy",
+					"details": "A crawler who offers food can make a CHA check to turn it friendly."
+				},
+				{
+					"name": "Blood Hound",
+					"details": "Always finds a crawler with Blood Trail."
+				}
+			]
+		},
+		{
+			"name": "Tractor Golem",
+			"creature": "Construct",
+			"role": "brute",
+			"size": 5,
+			"attacks": [
+				{
+					"name": "Plow Through",
+					"kind": "melee",
+					"damageType": "Bludgeoning",
+					"rangeFt": 30,
+					"area": {
+						"field": "line",
+						"feet": 30
+					},
+					"debuff": {
+						"name": "Take Down",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Diesel Belch",
+					"kind": "ranged",
+					"damageType": "Poison",
+					"rangeFt": 15,
+					"area": {
+						"field": "cone",
+						"feet": 15
+					},
+					"debuff": {
+						"name": "Queasy",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Hay Bale Toss",
+					"kind": "ranged",
+					"damageType": "Bludgeoning",
+					"rangeFt": 50
+				},
+				{
+					"name": "Thresher Arms",
+					"kind": "melee",
+					"damageType": "Slashing",
+					"rangeFt": 10
+				}
+			],
+			"traits": [
+				{
+					"name": "Cold Start",
+					"details": "Takes no Action on its first round."
+				},
+				{
+					"name": "Rusted Joints",
+					"details": "Ice damage gives it Stiff Legs."
+				},
+				{
+					"name": "Green Paint, Yellow Wheels",
+					"details": "+2 DR from heavy plating."
+				},
+				{
+					"name": "Out of Gas",
+					"details": "After 4 rounds it stops for a round to refuel."
+				}
+			]
+		},
+		{
+			"name": "Possum Kin",
+			"creature": "Mutated",
+			"role": "sneak",
+			"size": 2,
+			"attacks": [
+				{
+					"name": "Hiss and Bite",
+					"kind": "melee",
+					"damageType": "Piercing",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Sepsis",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Garbage Fling",
+					"kind": "ranged",
+					"damageType": "Bludgeoning",
+					"rangeFt": 30
+				},
+				{
+					"name": "Rabid Frenzy",
+					"kind": "melee",
+					"damageType": "Slashing",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Enraged",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Musk Cloud",
+					"kind": "spell",
+					"damageType": "Poison",
+					"rangeFt": 10,
+					"area": {
+						"field": "radius",
+						"feet": 10
+					},
+					"debuff": {
+						"name": "Queasy",
+						"on": "hit"
+					}
+				}
+			],
+			"traits": [
+				{
+					"name": "Playing Possum",
+					"details": "The first time it hits 0 HB, it gets back up next round with 1 slot."
+				},
+				{
+					"name": "Trash Panda Cousin",
+					"details": "Steals one small item on a hit."
+				},
+				{
+					"name": "Prehensile Tail",
+					"details": "Hangs from ceilings for ambushes."
+				},
+				{
+					"name": "Nine Babies",
+					"details": "When killed, 1d4 Level 1 possum Mobs scatter out."
+				}
+			]
+		},
+		{
+			"name": "Casserole Matriarch",
+			"creature": "Humanoid",
+			"role": "showboat",
+			"size": 4,
+			"attacks": [
+				{
+					"name": "Bless Your Heart",
+					"kind": "spell",
+					"damageType": "Psychic",
+					"rangeFt": 30,
+					"debuff": {
+						"name": "Enraged",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Hot Dish Hurl",
+					"kind": "ranged",
+					"damageType": "Fire",
+					"rangeFt": 30,
+					"debuff": {
+						"name": "Burned",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Wooden Spoon",
+					"kind": "melee",
+					"damageType": "Bludgeoning",
+					"rangeFt": 5
+				},
+				{
+					"name": "Guilt Trip",
+					"kind": "spell",
+					"damageType": "Psychic",
+					"rangeFt": 15,
+					"area": {
+						"field": "cone",
+						"feet": 15
+					},
+					"debuff": {
+						"name": "Fatigued",
+						"on": "hit"
+					}
+				}
+			],
+			"traits": [
+				{
+					"name": "Prayer Chain",
+					"details": "When hurt, calls 1d4 Mobs from the nearest church or porch."
+				},
+				{
+					"name": "Seconds?",
+					"details": "Once per fight, every ally heals one HB slot."
+				},
+				{
+					"name": "Everybody's Aunt",
+					"details": "Other Mobs won't attack a crawler she has \"adopted\"."
+				},
+				{
+					"name": "Cast-Iron Skillet",
+					"details": "+2 DR."
+				}
+			]
+		},
+		{
+			"name": "Scarecrow Deacon",
+			"creature": "Undead",
+			"role": "brute",
+			"size": 4,
+			"attacks": [
+				{
+					"name": "Pitchfork Rake",
+					"kind": "melee",
+					"damageType": "Piercing",
+					"rangeFt": 10
+				},
+				{
+					"name": "Murder of Crows",
+					"kind": "spell",
+					"damageType": "Piercing",
+					"rangeFt": 10,
+					"area": {
+						"field": "radius",
+						"feet": 10
+					},
+					"debuff": {
+						"name": "Blood Trail",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Straw Choke",
+					"kind": "melee",
+					"damageType": "Bludgeoning",
+					"rangeFt": 5,
+					"debuff": {
+						"name": "Held",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Fire-and-Brimstone Sermon",
+					"kind": "spell",
+					"damageType": "Psychic",
+					"rangeFt": 20,
+					"area": {
+						"field": "cone",
+						"feet": 20
+					},
+					"debuff": {
+						"name": "Terrified",
+						"on": "majorFail"
+					}
+				}
+			],
+			"traits": [
+				{
+					"name": "Dry as Tinder",
+					"details": "Fire damage against it is doubled."
+				},
+				{
+					"name": "Stands Real Still",
+					"details": "Looks like a decoration until a crawler comes within 10ft."
+				},
+				{
+					"name": "The Crows Report",
+					"details": "Every Mob in the quarter knows where the crawlers are."
+				},
+				{
+					"name": "Restuffed",
+					"details": "Regains one HB slot each round it stands in a field."
+				}
+			]
+		},
+		{
+			"name": "Lifted Pickup Mimic",
+			"creature": "Construct",
+			"role": "skirmisher",
+			"size": 5,
+			"attacks": [
+				{
+					"name": "Grille Ram",
+					"kind": "melee",
+					"damageType": "Bludgeoning",
+					"rangeFt": 20,
+					"area": {
+						"field": "line",
+						"feet": 20
+					},
+					"debuff": {
+						"name": "Take Down",
+						"on": "majorFail"
+					}
+				},
+				{
+					"name": "Mud Flap Spray",
+					"kind": "ranged",
+					"damageType": "Bludgeoning",
+					"rangeFt": 15,
+					"area": {
+						"field": "cone",
+						"feet": 15
+					},
+					"debuff": {
+						"name": "Woozy",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Air Horn",
+					"kind": "spell",
+					"damageType": "Sonic",
+					"rangeFt": 30,
+					"debuff": {
+						"name": "Stunned",
+						"on": "hit"
+					}
+				},
+				{
+					"name": "Gun Rack Volley",
+					"kind": "ranged",
+					"damageType": "Piercing",
+					"rangeFt": 50
+				}
+			],
+			"traits": [
+				{
+					"name": "Rolling Coal",
+					"details": "Leaves a black smoke cloud that blocks sight for a round."
+				},
+				{
+					"name": "Lift Kit",
+					"details": "Crawlers under Large can't reach its cab with melee."
+				},
+				{
+					"name": "Truck Bed",
+					"details": "Carries 1d4 Mobs into the fight."
+				},
+				{
+					"name": "Bumper Stickers",
+					"details": "Each one is a minor curse; reading one aloud gives Muted."
+				}
+			]
+		}
+	]
+}

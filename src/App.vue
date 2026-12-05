@@ -6,6 +6,7 @@ import InstallButton from './components/InstallButton.vue';
 import ForgeForm from './components/ForgeForm.vue';
 import LibraryPanel from './components/LibraryPanel.vue';
 import MobCard from './components/MobCard.vue';
+import NeighborhoodPacks from './components/NeighborhoodPacks.vue';
 import { crawlerForgePack } from './lib/crawlerforge';
 import { copyText } from './lib/download';
 import { forgeMob, type ForgeOptions } from './lib/generate';
@@ -116,6 +117,10 @@ async function copyJson() {
 
 			<LibraryPanel :active-id="saved?.id ?? null" @open="open" @removed="onRemoved" />
 		</main>
+
+		<div class="mt-5">
+			<NeighborhoodPacks />
+		</div>
 
 		<footer class="mt-10 text-center text-xs text-stone-500">
 			Built from the Core Rulebook's "Create Your Own Mobs and Bosses" (Tables 50 and 51). Your mobs are stored in this browser only.

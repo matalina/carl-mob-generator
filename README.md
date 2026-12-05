@@ -50,15 +50,54 @@ src/
     stats.ts         # stat mods and sizes
     markdown.ts      # Obsidian note export
     crawlerforge.ts  # Crawler Forge pack export
+    themes.ts        # neighborhood themes, rolled into packs
     library.ts       # localStorage library and settings
     download.ts      # file downloads and clipboard
-  components/        # ForgeForm, MobCard, LibraryPanel
+  components/        # ForgeForm, MobCard, LibraryPanel, NeighborhoodPacks
+examples/
+  rural.theme.json   # a sample theme
 tests/
   export.test.ts
+  themes.test.ts
   fixtures/pack.schema.json   # from https://crawlerforge.com/schemas/pack.schema.json
 ```
 
 When Crawler Forge bumps its schema version, download the new `pack.schema.json` into `tests/fixtures/`, update `SCHEMA_VERSION` in `src/lib/crawlerforge.ts`, and run `npm test`.
+
+## Neighborhood packs
+
+The **Neighborhood packs** panel turns a theme into one Crawler Forge pack per Neighborhood. A theme names a Neighborhood's mobs, and each mob carries a role, a size and lists of attacks and traits to roll on; it holds no floor or Level. Pick a floor (and a Level, or let the forge roll one in the floor's range for the rank), and the pack gets:
+
+- every mob in the theme, rolled for that floor: stats from its role, attacks and traits picked from its lists (1 attack up to Level 4, 2 from Level 5, 3 and 2 traits for a Boss);
+- the theme's roll charts, floor-free: a chart of its mobs, and one of attacks and one of traits per mob;
+- a Forge pack (`packs`) named for the Neighborhood that groups them all.
+
+Mob ids are stable per theme, mob and floor (`rural-tractor-golem-f6`), so a re-rolled pack imports over the last one.
+
+A theme file looks like this (see [`examples/rural.theme.json`](examples/rural.theme.json)):
+
+```json
+{
+  "id": "rural",
+  "name": "Rural",
+  "description": "Badly rendered small town.",
+  "mobs": [
+    {
+      "name": "Tractor Golem",
+      "creature": "Construct",
+      "role": "brute",
+      "size": 5,
+      "attacks": [
+        { "name": "Plow Through", "kind": "melee", "damageType": "Bludgeoning", "rangeFt": 30,
+          "area": { "field": "line", "feet": 30 }, "debuff": { "name": "Take Down", "on": "majorFail" } }
+      ],
+      "traits": [{ "name": "Cold Start", "details": "Takes no Action on its first round." }]
+    }
+  ]
+}
+```
+
+`role` is one of `brute`, `skirmisher`, `caster`, `sneak`, `showboat`, `even`; `kind` is `melee`, `ranged` or `spell`; `area.field` is `cone`, `radius` or `line`; a Debuff lands on any `hit` or on an Evade `majorFail`. Damage dice come from the Level (Table 51): an area or a Debuff each costs a die, never below 1d. `die` defaults to `d6`.
 
 ## Crawler Forge mapping
 
