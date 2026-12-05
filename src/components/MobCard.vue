@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { damageText, effectText, evadeText, type ForgedAttack, moveText, surpriseText, toHitText } from '../lib/generate';
+import {
+	damageText,
+	effectText,
+	evadeText,
+	type ForgedAttack,
+	moveText,
+	statSpread,
+	surpriseText,
+	toHitText,
+} from '../lib/generate';
 import { formatMod, sizeName, statMod, titleCase } from '../lib/stats';
 import { STAT_KEYS } from '../lib/tables';
 import { displayName, type SavedMob } from '../lib/types';
@@ -17,8 +26,13 @@ const summary = computed(() => [
 	['DR', String(mob.value.dr)],
 ]);
 
+const spread = computed(() => statSpread(mob.value.level, mob.value.rank, props.entry.opts?.role ?? 'even'));
 const stats = computed(() =>
-	STAT_KEYS.map((k) => [titleCase(k.slice(0, 3)), `${mob.value.stats[k]} (${formatMod(statMod(mob.value.stats[k]))})`]),
+	STAT_KEYS.map((k) => [
+		titleCase(k.slice(0, 3)),
+		`${mob.value.stats[k]} (${formatMod(statMod(mob.value.stats[k]))})`,
+		spread.value[k].text,
+	]),
 );
 
 function attackLine(a: ForgedAttack): string {
@@ -65,9 +79,12 @@ const traits = computed(() => props.entry.traits.filter((t) => t.name.trim()));
 			</dl>
 
 			<dl class="grid grid-cols-5 divide-x divide-stone-700 rounded-lg border border-stone-700 text-center">
-				<div v-for="[label, value] in stats" :key="label" class="px-1 py-2">
+				<div v-for="[label, value, avg] in stats" :key="label" class="px-1 py-2">
 					<dt class="text-[11px] tracking-wide text-stone-400 uppercase">{{ label }}</dt>
 					<dd class="text-sm font-semibold text-stone-100">{{ value }}</dd>
+					<dd class="text-[11px] text-stone-500" :title="`Average for a ${entry.opts?.role ?? 'even'} role at this Level, with its swing roll`">
+						avg {{ avg }}
+					</dd>
 				</div>
 			</dl>
 

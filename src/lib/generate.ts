@@ -15,6 +15,7 @@ import {
 	ROLE_ATTACKS,
 	ROLE_WEIGHTS,
 	STAT_KEYS,
+	SWING_DICE,
 	type StatKey,
 	type Weighted,
 } from './tables';
@@ -133,6 +134,35 @@ function rollStats(level: number, rank: Rank, role: Role): Record<StatKey, numbe
 	const weights: Weighted<StatKey> = STAT_KEYS.map((k) => [k, ROLE_WEIGHTS[role][k]]);
 	for (let left = (tier ? tier.perLevel : 3) * level; left > 0; left--) stats[pick(weights)]++;
 	return stats;
+}
+
+export interface StatSpread {
+	/** The forge's average roll for this stat, rounded. */
+	average: number;
+	/** Swing roll, e.g. "2d4+3": rolls around the average. */
+	dice: string;
+	/** "8 (2d4+3)". */
+	text: string;
+}
+
+/** Each stat as an average plus a swing roll, D&D hit point style. Results under 1 count as 1. */
+export function statSpread(level: number, rank: Rank, role: Role): Record<StatKey, StatSpread> {
+	const tier = BOSS_TIERS[rank];
+	const base = tier ? 5 : 1;
+	const points = (tier ? tier.perLevel : 3) * level;
+	const weights = ROLE_WEIGHTS[role];
+	const total = STAT_KEYS.reduce((sum, k) => sum + weights[k], 0);
+	const row = LEVEL_ROWS.findIndex((r) => level <= r.hi);
+	const [count, die] = SWING_DICE[row < 0 ? SWING_DICE.length - 1 : row];
+	const swingAverage = Math.floor((count * (die + 1)) / 2);
+	return Object.fromEntries(
+		STAT_KEYS.map((k) => {
+			const average = Math.round(base + (points * weights[k]) / total);
+			const mod = average - swingAverage;
+			const dice = `${count}d${die}${mod === 0 ? '' : mod > 0 ? `+${mod}` : `\u2212${-mod}`}`;
+			return [k, { average, dice, text: `${average} (${dice})` }];
+		}),
+	) as Record<StatKey, StatSpread>;
 }
 
 function moveFor(size: number): number {
