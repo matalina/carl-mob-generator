@@ -99,6 +99,20 @@ A theme file looks like this (see [`examples/rural.theme.json`](examples/rural.t
 
 `role` is one of `brute`, `skirmisher`, `caster`, `sneak`, `showboat`, `even`; `kind` is `melee`, `ranged` or `spell`; `area.field` is `cone`, `radius` or `line`; a Debuff lands on any `hit` or on an Evade `majorFail`. Damage dice come from the Level (Table 51): an area or a Debuff each costs a die, never below 1d. `die` defaults to `d6`.
 
+### Factions
+
+A theme can split its mobs into sides, such as the Rural example's feuding Hatchett and McCray families:
+
+```json
+"factions": [
+  { "name": "Hatchett", "description": "The moonshine family.",
+    "mobs": ["Moonshine Ooze", "Feral Coonhound"],
+    "traits": [{ "name": "Grudge", "details": "+1 to hit against anyone in the other family's colors." }] }
+]
+```
+
+A mob listed under a side is rolled once for each side it's in, named `Feral Coonhound (Hatchett)` with that side's traits added to the ones it rolls; its id gets the side too (`rural-feral-coonhound-hatchett-f2`). A mob in no side is rolled as is, and a side with no `mobs` list takes every mob. The charts gain a sides chart, and the mobs chart notes each mob's sides.
+
 ## Crawler Forge mapping
 
 | Forge | Crawler Forge |

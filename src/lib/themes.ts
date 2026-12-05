@@ -35,11 +35,26 @@ export interface ThemeMob {
 	traits: Trait[];
 }
 
+/** A side in the Neighborhood, such as one family in a feud. */
+export interface ThemeFaction {
+	name: string;
+	description?: string;
+	/** Names of the theme's mobs that fight for this side; left out, every mob does. */
+	mobs?: string[];
+	/** Added to every mob of this side, on top of the traits it rolls. */
+	traits: Trait[];
+}
+
 export interface Theme {
 	id: string;
 	name: string;
 	description?: string;
 	mobs: ThemeMob[];
+	/**
+	 * Sides, such as feuding families. A mob listed under a side is rolled once for each side
+	 * it's in, named "Mob (Side)" with that side's traits; a mob in no side is rolled as is.
+	 */
+	factions?: ThemeFaction[];
 }
 
 export interface ThemeRollOptions {
@@ -76,6 +91,15 @@ export function themeProblems(value: unknown): string[] {
 			});
 		if (!Array.isArray(m?.traits)) out.push(`${where} needs a "traits" list (it can be empty).`);
 	});
+	if (t.factions != null && !Array.isArray(t.factions)) out.push('"factions" must be a list.');
+	else
+		t.factions?.forEach((f, i) => {
+			const where = `Faction ${i + 1}${f?.name ? ` (${f.name})` : ''}`;
+			if (!f?.name?.trim()) out.push(`${where} needs a name.`);
+			if (!Array.isArray(f?.traits)) out.push(`${where} needs a "traits" list (it can be empty).`);
+			for (const name of f?.mobs ?? [])
+				if (!t.mobs!.some((m) => m?.name === name)) out.push(`${where} lists "${name}", which isn't one of the theme's mobs.`);
+		});
 	return out;
 }
 
@@ -130,8 +154,22 @@ export function forgeThemeAttack(a: ThemeAttack, level: number, role: Role, stat
 	};
 }
 
-/** One mob from a theme, rolled for a floor. The id is stable per theme, mob, floor and copy. */
-export function rollThemeMob(theme: Theme, tm: ThemeMob, opts: ThemeRollOptions, copy = 1): SavedMob {
+/** The sides a mob fights for: every faction that lists it, or leaves its list out. */
+export function mobFactions(theme: Theme, tm: ThemeMob): ThemeFaction[] {
+	return (theme.factions ?? []).filter((f) => !f.mobs || f.mobs.includes(tm.name));
+}
+
+/**
+ * One mob from a theme, rolled for a floor, optionally for one side. The id is stable per
+ * theme, mob, side, floor and copy.
+ */
+export function rollThemeMob(
+	theme: Theme,
+	tm: ThemeMob,
+	opts: ThemeRollOptions,
+	copy = 1,
+	faction?: ThemeFaction,
+): SavedMob {
 	const rank = opts.rank ?? 'Mob';
 	const boss = !!BOSS_TIERS[rank];
 	const floor = Math.min(18, Math.max(1, Math.round(opts.floor)));
@@ -141,13 +179,15 @@ export function rollThemeMob(theme: Theme, tm: ThemeMob, opts: ThemeRollOptions,
 	mob.attacks = sample(tm.attacks, attackCount).map((a) => forgeThemeAttack(a, level, tm.role, mob.stats));
 	const now = new Date().toISOString();
 	const suffix = copy > 1 ? `-${copy}` : '';
+	const side = faction ? `-${slugify(faction.name)}` : '';
+	const name = faction ? `${tm.name} (${faction.name})` : tm.name;
 	return {
-		id: `${slugify(theme.id)}-${slugify(tm.name)}-f${floor}${suffix}`,
-		name: copy > 1 ? `${tm.name} ${copy}` : tm.name,
+		id: `${slugify(theme.id)}-${slugify(tm.name)}${side}-f${floor}${suffix}`,
+		name: copy > 1 ? `${name} ${copy}` : name,
 		description: tm.description ?? '',
 		opts: { floor, level, rank, size: tm.size, creature: tm.creature, role: tm.role, armor: null },
 		mob,
-		traits: sample(tm.traits, opts.traitCount ?? (boss ? 2 : 1)),
+		traits: [...sample(tm.traits, opts.traitCount ?? (boss ? 2 : 1)), ...(faction?.traits ?? [])],
 		createdAt: now,
 		updatedAt: now,
 	};
@@ -217,9 +257,27 @@ export function themeCharts(theme: Theme) {
 		chartId(theme, 'mobs'),
 		`${theme.name}: mobs`,
 		`Roll for a ${theme.name} mob, then roll its attacks and traits. Stats come from the role; pick the Level for the floor.`,
-		theme.mobs.map((m) => `**${m.name}**: ${m.creature}, ${ROLE_NOTE[m.role]}, size ${m.size}.`),
+		theme.mobs.map((m) => {
+			const sides = mobFactions(theme, m).map((f) => f.name);
+			const side = theme.factions?.length ? ` Sides: ${sides.join(', ') || 'none'}.` : '';
+			return `**${m.name}**: ${m.creature}, ${ROLE_NOTE[m.role]}, size ${m.size}.${side}`;
+		}),
 		tags,
 	);
+	const sides = theme.factions?.length
+		? [
+				chart(
+					chartId(theme, 'sides'),
+					`${theme.name}: sides`,
+					'Roll for which side a mob fights for, if it fights for more than one. Each side adds its traits to the mob.',
+					theme.factions.map((f) => {
+						const traits = f.traits.map((t) => `**${t.name}**: ${t.details}`).join(' ');
+						return `**${f.name}**${f.description ? `: ${f.description}` : ''}${traits ? ` ${traits}` : ''}`;
+					}),
+					tags,
+				),
+			]
+		: [];
 	const per = theme.mobs.flatMap((m) => [
 		chart(
 			chartId(theme, m.name, 'attacks'),
@@ -232,7 +290,7 @@ export function themeCharts(theme: Theme) {
 			? [chart(chartId(theme, m.name, 'traits'), `${m.name}: traits`, '', m.traits.map((t) => `**${t.name}**: ${t.details}`), tags)]
 			: []),
 	]);
-	return [names, ...per];
+	return [names, ...sides, ...per];
 }
 
 // ---- The pack: one Forge pack per Neighborhood, holding its mobs and its charts.
@@ -246,7 +304,12 @@ export interface NeighborhoodPackOptions extends ThemeRollOptions, PackOptions {
 
 export function themeMobs(theme: Theme, opts: NeighborhoodPackOptions): SavedMob[] {
 	const copies = Math.max(1, Math.round(opts.copies ?? 1));
-	return theme.mobs.flatMap((tm) => Array.from({ length: copies }, (_, i) => rollThemeMob(theme, tm, opts, i + 1)));
+	return theme.mobs.flatMap((tm) => {
+		const sides = mobFactions(theme, tm);
+		return (sides.length ? sides : [undefined]).flatMap((side) =>
+			Array.from({ length: copies }, (_, i) => rollThemeMob(theme, tm, opts, i + 1, side)),
+		);
+	});
 }
 
 export function neighborhoodPack(theme: Theme, opts: NeighborhoodPackOptions, mobs: SavedMob[] = themeMobs(theme, opts)) {
