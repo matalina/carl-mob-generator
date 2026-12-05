@@ -48,7 +48,7 @@ describe('themes', () => {
 		expect(dieRanges(3)).toEqual({ die: 'd4', ranges: [[1, 1], [2, 3], [4, 4]] });
 		const { ranges } = dieRanges(7);
 		expect(ranges.at(-1)![1]).toBe(8);
-		expect(themeCharts(rural)).toHaveLength(1 + 1 + 8 * 2);
+		expect(themeCharts(rural)).toHaveLength(1 + 8 * 2);
 	});
 });
 
@@ -64,39 +64,10 @@ describe('neighborhood pack', () => {
 	it('groups the mobs and charts into one Forge pack named for the neighborhood', () => {
 		const pack = neighborhoodPack(rural, { floor: 2, author: 'GM' });
 		expect(pack.name).toBe('Rural (Floor 2)');
-		expect(pack.mobs).toHaveLength(11);
-		expect(pack.packs[0]!.members).toHaveLength(11 + 18);
+		expect(pack.mobs).toHaveLength(8);
+		expect(pack.packs[0]!.members).toHaveLength(8 + 17);
 		const ids = [...pack.mobs.map((m) => m.id), ...(pack.tables ?? []).map((t) => t.id), pack.packs[0]!.id];
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(neighborhoodPack(rural, { floor: 2, author: 'GM', skipCharts: true, name: 'Hollow Creek' })).toMatchObject({ name: 'Hollow Creek' });
-	});
-});
-
-describe('theme factions', () => {
-	it('rolls a mob once per side it fights for, with that side\'s traits', () => {
-		const mobs = neighborhoodPack(rural, { floor: 2, author: '' }).mobs;
-		const names = mobs.map((m) => m.name);
-		expect(names).toContain('Feral Coonhound (Hatchett)');
-		expect(names).toContain('Feral Coonhound (McCray)');
-		expect(names).toContain('Scarecrow Deacon');
-		expect(names).toContain('Moonshine Ooze (Hatchett)');
-		expect(names).not.toContain('Moonshine Ooze (McCray)');
-		expect(mobs).toHaveLength(11);
-		const hound = rollThemeMob(rural, rural.mobs[2]!, { floor: 2 }, 1, rural.factions![1]);
-		expect(hound.id).toBe('rural-feral-coonhound-mccray-f2');
-		expect(hound.traits.map((t) => t.name)).toEqual(expect.arrayContaining(['Home Cooking', 'Grudge']));
-		expect(hound.traits).toHaveLength(3);
-	});
-
-	it('charts the sides and flags a side that lists a missing mob', () => {
-		const sides = themeCharts(rural).find((c) => c.name === 'Rural: sides');
-		expect(sides?.entries).toHaveLength(2);
-		expect(themeProblems({ ...rural, factions: [{ name: 'Z', mobs: ['Nobody'], traits: [] }] })).toEqual([
-			'Faction 1 (Z) lists "Nobody", which isn\'t one of the theme\'s mobs.',
-		]);
-	});
-
-	it('still builds a valid pack with factions', () => {
-		expect(validate(neighborhoodPack(rural, { floor: 9, author: '', rank: 'Neighborhood Boss' })), JSON.stringify(validate.errors)).toBe(true);
 	});
 });

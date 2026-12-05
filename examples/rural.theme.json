@@ -1,51 +1,7 @@
 {
 	"id": "rural",
 	"name": "Rural",
-	"description": "Badly rendered small town where everyone knows everyone, split by a feud between the Hatchetts (moonshine stills) and the McCrays (the farm and the church supper). Nobody remembers how it started; the System AI keeps planting fresh evidence. The Scarecrow Deacon stays neutral and keeps trying to marry the families' kids off to end it.",
-	"factions": [
-		{
-			"name": "Hatchett",
-			"description": "The moonshine family, out by the creek stills. Red flannel.",
-			"mobs": [
-				"Moonshine Ooze",
-				"Porch Sitter",
-				"Feral Coonhound",
-				"Possum Kin",
-				"Lifted Pickup Mimic"
-			],
-			"traits": [
-				{
-					"name": "Shine-Soaked",
-					"details": "Resists Poison. Fire attacks against it gain +1d."
-				},
-				{
-					"name": "Grudge",
-					"details": "+1 to hit against anyone wearing or carrying the other family's colors."
-				}
-			]
-		},
-		{
-			"name": "McCray",
-			"description": "The farm and church-supper family, up by the fields. Blue overalls.",
-			"mobs": [
-				"Tractor Golem",
-				"Casserole Matriarch",
-				"Feral Coonhound",
-				"Possum Kin",
-				"Lifted Pickup Mimic"
-			],
-			"traits": [
-				{
-					"name": "Home Cooking",
-					"details": "Once per fight, when it drops below half its HB slots, it gets one slot back."
-				},
-				{
-					"name": "Grudge",
-					"details": "+1 to hit against anyone wearing or carrying the other family's colors."
-				}
-			]
-		}
-	],
+	"description": "Badly rendered small town: everyone knows everyone. Draft from the Mob Kit doc.",
 	"mobs": [
 		{
 			"name": "Moonshine Ooze",
