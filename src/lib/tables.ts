@@ -23,22 +23,6 @@ export const LEVEL_ROWS: LevelRow[] = [
 	{ lo: 250, hi: 400, dice: 15, floors: [17, 18] },
 ];
 
-/**
- * Swing dice for a stat, one entry per LEVEL_ROWS row: a stat prints D&D style as its
- * average with a roll, e.g. "8 (2d4+3)". The dice grow with Level because a mob with more
- * points drifts further from the average when the forge rolls them.
- */
-export const SWING_DICE: [count: number, die: number][] = [
-	[1, 3],
-	[2, 4],
-	[3, 6],
-	[3, 8],
-	[3, 12],
-	[4, 12],
-	[3, 20],
-	[4, 20],
-];
-
 /** Table 50: Boss Severity, plus where Suggest places each tier's level. */
 export interface BossTier {
 	/** Stat points per Level (bosses also start at 5 in each stat). */
