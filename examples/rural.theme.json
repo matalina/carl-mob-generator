@@ -472,7 +472,7 @@
 		},
 		{
 			"name": "Lifted Pickup Mimic",
-			"creature": "Construct",
+			"creature": "Eldritch",
 			"role": "skirmisher",
 			"size": 5,
 			"attacks": [
