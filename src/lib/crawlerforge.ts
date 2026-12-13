@@ -98,10 +98,10 @@ export function crawlerForgePack(mobs: SavedMob[], opts: PackOptions) {
 	return {
 		schemaVersion: SCHEMA_VERSION,
 		id: 'carl-mob-forge',
-		name: opts.name?.trim() || 'Mob forge mobs',
+		name: opts.name?.trim() || 'Carl Forge mobs',
 		version: 1,
-		description: `${mobs.length} mob${mobs.length === 1 ? '' : 's'} from Carl mob forge.`,
-		author: { displayName: opts.author.trim() || 'Mob forge' },
+		description: `${mobs.length} mob${mobs.length === 1 ? '' : 's'} from Carl Forge.`,
+		author: { displayName: opts.author.trim() || 'Carl Forge' },
 		provenance: 'homebrew',
 		license: opts.license ?? 'private',
 		tags: ['mobs'],

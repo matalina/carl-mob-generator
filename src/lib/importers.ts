@@ -135,7 +135,7 @@ export function readPack(json: string): SavedMob[] {
 // ---- Obsidian note ------------------------------------------------------------------------
 
 /** Undoes markdown.ts's scalar(). */
-function unquote(raw: string): string {
+export function unquote(raw: string): string {
 	const text = raw.trim();
 	if (text.length >= 2 && text.startsWith('"') && text.endsWith('"'))
 		return text.slice(1, -1).replace(/\\(["\\])/g, '$1');
@@ -144,7 +144,7 @@ function unquote(raw: string): string {
 }
 
 /** Splits "key: value" where the key may be quoted and contain ": ". */
-function keyValue(text: string): [string, string] {
+export function keyValue(text: string): [string, string] {
 	const t = text.trim();
 	if (t.startsWith('"')) {
 		const end = t.search(/(?<!\\)":/);

@@ -1,4 +1,4 @@
-// Mob Forge tables. Build rules are from the Core Rulebook's "Create Your Own Mobs and Bosses"
+// Mob tables. Build rules are from the Core Rulebook's "Create Your Own Mobs and Bosses"
 // (pp. 270–273, Tables 50 and 51). The weighted attack tables were tallied from the 361
 // attacks in the rulebook's stat blocks.
 

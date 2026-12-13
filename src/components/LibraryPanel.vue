@@ -165,7 +165,7 @@ async function importFiles(event: Event) {
 					</label>
 					<label class="field">
 						<span>Pack name</span>
-						<input v-model="settings.packName" class="input" placeholder="Mob forge mobs" />
+						<input v-model="settings.packName" class="input" placeholder="Carl Forge mobs" />
 					</label>
 				</div>
 			</details>
