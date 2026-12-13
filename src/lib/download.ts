@@ -3,7 +3,7 @@ import { crawlerForgePack, type PackOptions } from './crawlerforge';
 import { mobNote, noteFileName } from './markdown';
 import type { SavedMob } from './types';
 
-export function saveBlob(blob: Blob, fileName: string) {
+function saveBlob(blob: Blob, fileName: string) {
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;
@@ -52,9 +52,4 @@ export async function copyText(text: string): Promise<boolean> {
 	} catch {
 		return false;
 	}
-}
-
-/** Any JSON value as a .json download. */
-export function downloadJson(value: unknown, baseName: string) {
-	saveBlob(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }), `${slugify(baseName) || 'mob-forge'}.json`);
 }

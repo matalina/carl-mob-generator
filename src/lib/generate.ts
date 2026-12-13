@@ -106,7 +106,7 @@ function rowForFloor(floor: number): number {
 	return LEVEL_ROWS.findIndex((row) => f >= row.floors[0] && f <= row.floors[1]);
 }
 
-export function diceForLevel(level: number): number {
+function diceForLevel(level: number): number {
 	return (LEVEL_ROWS.find((row) => level >= row.lo && level <= row.hi) ?? LEVEL_ROWS[LEVEL_ROWS.length - 1]!).dice;
 }
 
