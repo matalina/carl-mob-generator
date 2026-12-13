@@ -42,6 +42,34 @@ export function saveMob(mob: SavedMob) {
 	else mobs.value.splice(i, 1, copy);
 }
 
+export interface ImportResult {
+	added: number;
+	updated: number;
+	/** Already in the library and the same age or newer there. */
+	skipped: number;
+}
+
+/**
+ * Adds mobs read from files. A mob whose id is already in the library replaces it only when
+ * the file's copy is newer. Imported mobs count as exported: they already live in a file.
+ */
+export function importMobs(incoming: SavedMob[]): ImportResult {
+	const result: ImportResult = { added: 0, updated: 0, skipped: 0 };
+	const now = new Date().toISOString();
+	for (const mob of incoming) {
+		const copy: SavedMob = { ...JSON.parse(JSON.stringify(mob)), exportedAt: now };
+		const i = mobs.value.findIndex((m) => m.id === copy.id);
+		if (i === -1) {
+			mobs.value.unshift(copy);
+			result.added++;
+		} else if (copy.updatedAt > mobs.value[i]!.updatedAt) {
+			mobs.value.splice(i, 1, copy);
+			result.updated++;
+		} else result.skipped++;
+	}
+	return result;
+}
+
 export function removeMob(id: string) {
 	mobs.value = mobs.value.filter((m) => m.id !== id);
 }
