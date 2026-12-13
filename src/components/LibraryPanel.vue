@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { downloadNotes, downloadPack } from '../lib/download';
-import { isExported, markExported, mobs, removeAll, removeExported, removeMob, settings } from '../lib/library';
+import { readNote, readPack } from '../lib/importers';
+import { importMobs, isExported, markExported, mobs, removeAll, removeExported, removeMob, settings } from '../lib/library';
 import { displayName, type SavedMob } from '../lib/types';
 
 defineProps<{ activeId: string | null }>();
@@ -69,6 +70,35 @@ function exportNotes() {
 function exportPack() {
 	downloadPack(chosen.value, { author: settings.value.author, name: settings.value.packName });
 	markExported(chosen.value.map((m) => m.id));
+}
+
+const fileInput = ref<HTMLInputElement | null>(null);
+const importMessage = ref('');
+
+async function importFiles(event: Event) {
+	const input = event.target as HTMLInputElement;
+	const files = [...(input.files ?? [])];
+	input.value = '';
+	const read: SavedMob[] = [];
+	const problems: string[] = [];
+	for (const file of files) {
+		try {
+			const text = await file.text();
+			if (/\.json$/i.test(file.name)) read.push(...readPack(text));
+			else if (/\.md$/i.test(file.name)) read.push(readNote(text, file.name));
+			else problems.push(`${file.name}: pick a .json pack or a .md note.`);
+		} catch (e) {
+			problems.push(`${file.name}: ${e instanceof Error ? e.message : "couldn't read it."}`);
+		}
+	}
+	const { added, updated, skipped } = importMobs(read);
+	const parts = [
+		added ? `Added ${plural(added)}.` : '',
+		updated ? `Updated ${plural(updated)}.` : '',
+		skipped ? `${plural(skipped)} already up to date.` : '',
+		...problems,
+	].filter(Boolean);
+	importMessage.value = parts.join(' ') || 'Nothing to import.';
 }
 </script>
 
@@ -139,6 +169,14 @@ function exportPack() {
 					</label>
 				</div>
 			</details>
+		</div>
+
+		<div class="space-y-2 border-t border-stone-800 pt-3">
+			<h3 class="text-xs font-medium tracking-wide text-stone-400 uppercase">Import</h3>
+			<input ref="fileInput" type="file" accept=".json,.md,application/json,text/markdown" multiple class="hidden" @change="importFiles" />
+			<button type="button" class="btn w-full" @click="fileInput?.click()">Import pack or notes</button>
+			<p class="text-xs text-stone-500">A Crawler Forge pack (.json) or Obsidian notes (.md, one mob per note). Pick several at once if you like.</p>
+			<p v-if="importMessage" class="text-xs text-amber-300" role="status">{{ importMessage }}</p>
 		</div>
 
 		<div v-if="mobs.length" class="space-y-2 border-t border-stone-800 pt-3">

@@ -5,6 +5,8 @@ Roll mobs and bosses for the Dungeon Crawler Carl RPG in the browser, keep them 
 - **Obsidian notes** (`.md`, or a `.zip` for several) in the shape of the [Carl RPG Obsidian plugin](https://github.com/matalina/obsidian-carlrpg)'s mob template, with the `carl-creature` block.
 - **Crawler Forge packs** (`.json`) that import into [Crawler Forge](https://crawlerforge.com/guides/file-formats), pack schema version 106.
 
+Both import back into the library with **Import pack or notes**: a pack brings back all its mobs, and each note is one mob (`.md` files only, not the `.zip`; unzip it and pick the notes). A mob already in the library is replaced only when the file's copy is newer. Notes don't record the floor, so an imported note takes its floor from its DR.
+
 The generator is ported from the plugin's mob forge (`src/forge/`), built on the Core Rulebook's "Create Your Own Mobs and Bosses" (pp. 270–273, Tables 50 and 51).
 
 ## Install and offline
