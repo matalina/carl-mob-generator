@@ -122,6 +122,6 @@ Surprise, Evade, Health slots and to-hit are left for Crawler Forge to work out;
 
 The app shows its version next to the title, and the version, commit and build date in the footer.
 
-The version changes on every push by itself: the first two numbers come from `package.json` and the last is the number of commits on `main`. With `0.2.0` in `package.json` and 15 commits, the app shows `0.2.15`; the next push shows `0.2.16`. Netlify's build command fetches the full git history so the count is right.
+The version changes on every push by itself: the first two numbers come from `package.json`, and the last is the number of commits since the commit that last changed the version in `package.json`. The commit that bumps `package.json` to `0.3.0` shows `0.3.0`, the next push `0.3.1`, and so on. Netlify's build command fetches the full git history so the count is right.
 
-For a bigger jump, edit the first two numbers in `package.json` (`0.3.0`, `1.0.0`); the last number in `package.json` is ignored.
+For a bigger jump, edit the first two numbers in `package.json` (`0.4.0`, `1.0.0`); the count starts again at `.0`. The last number in `package.json` is ignored.

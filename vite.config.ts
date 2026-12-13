@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
@@ -7,9 +7,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
-function git(args: string): string {
+// Arguments go straight to git, with no shell in between to mangle quotes on Windows.
+function git(...args: string[]): string {
   try {
-    return execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    return execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
   } catch {
     return ''
   }
@@ -17,16 +18,19 @@ function git(args: string): string {
 
 // Netlify sets COMMIT_REF; locally, ask git. Empty when neither is available.
 function commit(): string {
-  return process.env.COMMIT_REF?.slice(0, 7) || git('rev-parse --short HEAD')
+  return process.env.COMMIT_REF?.slice(0, 7) || git('rev-parse', '--short', 'HEAD')
 }
 
-// Major and minor come from package.json; the patch is the number of commits, so every
-// push gets a new version (0.2.0 in package.json and 15 commits gives 0.2.15). Without
-// git history the package.json version is used as written.
+// Major and minor come from package.json; the patch counts the commits since the one that
+// last changed package.json's version, so every push gets a new version and a bump starts
+// again at .0 (the bump is 0.3.0, the next push 0.3.1). Without git history the
+// package.json version is used as written.
 function version(): string {
-  const count = git('rev-list --count HEAD')
   const [major, minor] = pkg.version.split('.')
-  return count && git('rev-parse --is-shallow-repository') !== 'true' ? `${major}.${minor}.${count}` : pkg.version
+  if (git('rev-parse', '--is-shallow-repository') !== 'false') return pkg.version
+  const bump = git('log', '-1', '--format=%H', '-G^\\s*"version":', '--', 'package.json')
+  const count = bump ? git('rev-list', '--count', `${bump}..HEAD`) : git('rev-list', '--count', 'HEAD')
+  return count ? `${major}.${minor}.${count}` : pkg.version
 }
 
 // https://vite.dev/config/
