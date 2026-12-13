@@ -6,12 +6,24 @@ import InstallButton from './components/InstallButton.vue';
 import ForgeForm from './components/ForgeForm.vue';
 import LibraryPanel from './components/LibraryPanel.vue';
 import MobCard from './components/MobCard.vue';
+import BuildTab from './components/build/BuildTab.vue';
+import LootTab from './components/loot/LootTab.vue';
 import { crawlerForgePack } from './lib/crawlerforge';
 import { copyText } from './lib/download';
 import { forgeMob, type ForgeOptions } from './lib/generate';
 import { mobs, saveMob, settings } from './lib/library';
 import { mobNote } from './lib/markdown';
 import { displayName, newId, type SavedMob } from './lib/types';
+
+// Tabs, kept in the address (#loot, #build) so a reload or a link opens the same one.
+type Tab = 'mobs' | 'loot' | 'build';
+const tabFromHash = (): Tab => (location.hash === '#loot' ? 'loot' : location.hash === '#build' ? 'build' : 'mobs');
+const tab = ref<Tab>(tabFromHash());
+window.addEventListener('hashchange', () => (tab.value = tabFromHash()));
+function setTab(next: Tab) {
+	tab.value = next;
+	history.replaceState(null, '', next === 'mobs' ? location.pathname + location.search : '#' + next);
+}
 
 const version = __APP_VERSION__;
 const commit = __APP_COMMIT__;
@@ -85,15 +97,34 @@ async function copyJson() {
 		<header class="mb-6 flex flex-wrap items-end justify-between gap-2">
 			<div>
 				<h1 class="font-display text-3xl font-semibold tracking-wide text-stone-50">
-					Mob <span class="text-amber-400">forge</span>
+					Carl <span class="text-amber-400">Forge</span>
 					<span class="ml-1 align-middle rounded-full border border-stone-700 px-2 py-0.5 font-sans text-xs font-medium tracking-normal text-stone-400">v{{ version }}</span>
 				</h1>
-				<p class="text-sm text-stone-400">Roll mobs and bosses for the Dungeon Crawler Carl RPG.</p>
+				<p class="text-sm text-stone-400">Roll mobs, bosses and loot, and build Races and Classes, for the Dungeon Crawler Carl RPG.</p>
 			</div>
 			<InstallButton />
 		</header>
 
-		<main class="grid gap-5 lg:grid-cols-[20rem_minmax(0,1fr)_19rem]">
+		<nav class="mb-5 flex gap-1 border-b border-stone-800" role="tablist" aria-label="Forge">
+			<button
+				v-for="t in ([['mobs', 'Mobs'], ['loot', 'Loot'], ['build', 'Races & Classes']] as const)"
+				:key="t[0]"
+				type="button"
+				role="tab"
+				:aria-selected="tab === t[0]"
+				class="-mb-px cursor-pointer border-b-2 px-4 py-2 font-display text-sm font-semibold tracking-widest uppercase"
+				:class="tab === t[0] ? 'border-amber-400 text-amber-400' : 'border-transparent text-stone-400 hover:text-stone-200'"
+				@click="setTab(t[0])"
+			>
+				{{ t[1] }}
+			</button>
+		</nav>
+
+		<!-- Both stay mounted, so switching tabs never loses an unsaved draft. -->
+		<LootTab v-show="tab === 'loot'" />
+		<BuildTab v-show="tab === 'build'" />
+
+		<main v-show="tab === 'mobs'" class="grid gap-5 lg:grid-cols-[20rem_minmax(0,1fr)_19rem]">
 			<ForgeForm v-model="draft" @roll="roll" />
 
 			<div class="space-y-3">
@@ -118,7 +149,7 @@ async function copyJson() {
 		</main>
 
 		<footer class="mt-10 text-center text-xs text-stone-500">
-			Built from the Core Rulebook's "Create Your Own Mobs and Bosses" (Tables 50 and 51). Your mobs are stored in this browser only.
+			Built from the Core Rulebook's "Create Your Own Mobs and Bosses" (Tables 50 and 51) "Loot" (Tables 38–42) and the Race &amp; Class Point Build System. Your mobs, loot and builds are stored in this browser only.
 			<p class="mt-1">
 				Version {{ version }}<template v-if="commit">
 					·

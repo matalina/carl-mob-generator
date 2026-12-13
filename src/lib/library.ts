@@ -2,12 +2,14 @@
 import { ref, watch } from 'vue';
 import type { SavedMob } from './types';
 
+// Storage keys keep the old carl-mob-forge name so existing libraries stay put.
 const MOBS_KEY = 'carl-mob-forge:mobs';
 const SETTINGS_KEY = 'carl-mob-forge:settings';
 
 export interface Settings {
 	author: string;
 	packName: string;
+	lootPackName: string;
 }
 
 function load<T>(key: string, fallback: T): T {
@@ -28,7 +30,7 @@ function persist(key: string, value: unknown) {
 }
 
 export const mobs = ref<SavedMob[]>(load<SavedMob[]>(MOBS_KEY, []).filter((m) => m && m.id && m.mob));
-export const settings = ref<Settings>({ author: '', packName: '', ...load<Partial<Settings>>(SETTINGS_KEY, {}) });
+export const settings = ref<Settings>({ author: '', packName: '', lootPackName: '', ...load<Partial<Settings>>(SETTINGS_KEY, {}) });
 
 watch(mobs, (v) => persist(MOBS_KEY, v), { deep: true });
 watch(settings, (v) => persist(SETTINGS_KEY, v), { deep: true });
@@ -99,5 +101,5 @@ export function removeAll(): string[] {
 // Keep other tabs in step.
 window.addEventListener('storage', (e) => {
 	if (e.key === MOBS_KEY) mobs.value = load<SavedMob[]>(MOBS_KEY, []);
-	if (e.key === SETTINGS_KEY) settings.value = { author: '', packName: '', ...load<Partial<Settings>>(SETTINGS_KEY, {}) };
+	if (e.key === SETTINGS_KEY) settings.value = { author: '', packName: '', lootPackName: '', ...load<Partial<Settings>>(SETTINGS_KEY, {}) };
 });

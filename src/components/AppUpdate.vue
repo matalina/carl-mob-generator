@@ -44,8 +44,8 @@ function close() {
 		class="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-sm shadow-2xl shadow-black/60"
 	>
 		<p class="flex-1">
-			<template v-if="needRefresh">A new version of Mob forge is ready. Save your work, then update.</template>
-			<template v-else>Mob forge now works offline.</template>
+			<template v-if="needRefresh">A new version of Carl Forge is ready. Save your work, then update.</template>
+			<template v-else>Carl Forge now works offline.</template>
 		</p>
 		<button v-if="needRefresh" type="button" class="btn btn-primary" :disabled="updating" @click="update">
 			{{ updating ? 'Updating…' : 'Update' }}

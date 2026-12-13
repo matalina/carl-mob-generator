@@ -42,9 +42,9 @@ export default defineConfig({
       includeManifestIcons: false,
       manifest: {
         id: '/',
-        name: 'Mob forge',
-        short_name: 'Mob forge',
-        description: 'Roll mobs and bosses for the Dungeon Crawler Carl RPG and export them to Obsidian or Crawler Forge.',
+        name: 'Carl Forge',
+        short_name: 'Carl Forge',
+        description: 'Roll mobs, bosses, loot boxes and magic items for the Dungeon Crawler Carl RPG and export them to Obsidian or Crawler Forge.',
         theme_color: '#0c0a09',
         background_color: '#0c0a09',
         display: 'standalone',

@@ -42,7 +42,7 @@ export function slugify(text: string): string {
 export function downloadPack(mobs: SavedMob[], opts: PackOptions) {
 	const pack = crawlerForgePack(mobs, opts);
 	const json = JSON.stringify(pack, null, 2);
-	saveBlob(new Blob([json], { type: 'application/json' }), `${slugify(pack.name) || 'mob-forge-pack'}.json`);
+	saveBlob(new Blob([json], { type: 'application/json' }), `${slugify(pack.name) || 'carl-forge-pack'}.json`);
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -52,4 +52,23 @@ export async function copyText(text: string): Promise<boolean> {
 	} catch {
 		return false;
 	}
+}
+
+/** Notes as files: one note downloads as .md, more as a .zip, with matching names numbered. */
+export function downloadFiles(files: [name: string, text: string][], zipName: string) {
+	if (files.length === 1) {
+		saveBlob(new Blob([files[0]![1]], { type: 'text/markdown' }), files[0]![0]);
+		return;
+	}
+	const zipped: Record<string, Uint8Array> = {};
+	for (const [fileName, text] of files) {
+		let name = fileName;
+		for (let n = 2; zipped[name]; n++) name = fileName.replace(/\.md$/, ` ${n}.md`);
+		zipped[name] = strToU8(text);
+	}
+	saveBlob(new Blob([zipSync(zipped)], { type: 'application/zip' }), zipName);
+}
+
+export function downloadJson(value: unknown, name: string) {
+	saveBlob(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }), `${slugify(name) || 'pack'}.json`);
 }
