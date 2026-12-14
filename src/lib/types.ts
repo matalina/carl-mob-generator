@@ -3,6 +3,8 @@ import type { ForgedMob, ForgeOptions } from './generate';
 export interface Trait {
 	name: string;
 	details: string;
+	/** Rolled from the creature type's table: the next roll replaces it. */
+	rolled?: boolean;
 }
 
 /** A mob kept in the library (local storage). */

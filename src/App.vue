@@ -10,8 +10,10 @@ import BuildTab from './components/build/BuildTab.vue';
 import LootTab from './components/loot/LootTab.vue';
 import { crawlerForgePack } from './lib/crawlerforge';
 import { copyText } from './lib/download';
-import { forgeMob, type ForgeOptions } from './lib/generate';
-import { mobs, saveMob, settings } from './lib/library';
+import CustomPanel from './components/CustomPanel.vue';
+import { findType } from './lib/custom';
+import { forgeMob, type ForgeOptions, rollTraits } from './lib/generate';
+import { customDefs, mobs, saveMob, settings } from './lib/library';
 import { mobNote } from './lib/markdown';
 import { displayName, newId, type SavedMob } from './lib/types';
 
@@ -33,7 +35,17 @@ const DEFAULTS: ForgeOptions = { floor: 3, level: 14, rank: 'Mob', size: 4, crea
 
 function blank(opts: ForgeOptions = DEFAULTS): SavedMob {
 	const now = new Date().toISOString();
-	return { id: newId(), name: '', description: '', opts: { ...opts }, mob: forgeMob(opts), traits: [], createdAt: now, updatedAt: now };
+	const custom = customDefs();
+	return {
+		id: newId(),
+		name: '',
+		description: '',
+		opts: { ...opts },
+		mob: forgeMob(opts, custom),
+		traits: rollTraits(findType(opts.creature, custom.types)),
+		createdAt: now,
+		updatedAt: now,
+	};
 }
 
 const draft = ref<SavedMob>(blank());
@@ -48,7 +60,11 @@ function flash(text: string) {
 }
 
 function roll() {
-	draft.value.mob = forgeMob(draft.value.opts);
+	const custom = customDefs();
+	const { opts } = draft.value;
+	draft.value.mob = forgeMob(opts, custom);
+	// Hand-written traits stay; ones rolled from the type's table are rolled again.
+	draft.value.traits = [...draft.value.traits.filter((t) => !t.rolled), ...rollTraits(findType(opts.creature, custom.types))];
 }
 
 function save() {
@@ -145,7 +161,10 @@ async function copyJson() {
 				<AttacksEditor v-model="draft" />
 			</div>
 
-			<LibraryPanel :active-id="saved?.id ?? null" @open="open" @removed="onRemoved" />
+			<div class="space-y-5">
+				<LibraryPanel :active-id="saved?.id ?? null" @open="open" @removed="onRemoved" />
+				<CustomPanel @use-type="(name) => (draft.opts.creature = name)" @use-role="(id) => (draft.opts.role = id)" />
+			</div>
 		</main>
 
 		<footer class="mt-10 text-center text-xs text-stone-500">

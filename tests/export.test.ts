@@ -4,7 +4,8 @@ import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 import { crawlerForgePack } from '../src/lib/crawlerforge';
 import { slugify } from '../src/lib/download';
-import { forgeMob, type ForgeOptions } from '../src/lib/generate';
+import { BUILTIN_ROLES, cleanRole, cleanType, findType, type RoleDef, type TypeDef } from '../src/lib/custom';
+import { forgeMob, type ForgeOptions, rollTraits } from '../src/lib/generate';
 import { mobNote } from '../src/lib/markdown';
 import { RANKS, ROLES, type Role } from '../src/lib/tables';
 import type { SavedMob } from '../src/lib/types';
@@ -99,5 +100,89 @@ describe('Obsidian note', () => {
 		expect(note).toContain('  - Name only:\nsource:');
 		expect(note).toContain('> [!danger] Test mob 2, Level 14\n>\n> A test.\n> Two lines.');
 		expect(note).toContain('```carl-creature\n```');
+	});
+});
+
+describe('custom roles and types', () => {
+	const role: RoleDef = {
+		id: 'role-test',
+		name: 'Glass cannon',
+		weights: { strength: 0, intelligence: 0, constitution: 0, dexterity: 0, charisma: 1 },
+		attacks: ['spell', 'spell', 'ranged'],
+		spellStat: 'charisma',
+		dr: 'lower',
+	};
+	const type: TypeDef = {
+		id: 'type-test',
+		name: 'Rat-kin',
+		traitRolls: 2,
+		traits: [
+			{ name: 'Swarm', details: 'Moves as one.', weight: 1 },
+			{ name: 'Filthy', details: '', weight: 1 },
+			{ name: 'Never', details: '', weight: 0 },
+		],
+		attacks: [
+			{ name: 'Squeak of doom', kind: 'spell', damageType: 'sonic', debuff: 'Woozy', notes: 'Loud.', weight: 1 },
+			{ name: 'Plague breath', kind: 'any', damageType: '', debuff: '', notes: '', weight: 1 },
+			{ name: 'Gnaw', kind: 'melee', damageType: 'Piercing', debuff: '', notes: '', weight: 5 },
+		],
+	};
+	const custom = { roles: [role], types: [type] };
+	const opts: ForgeOptions = { floor: 5, level: 40, rank: 'City Boss', size: 4, creature: 'rat-KIN', role: role.id, armor: null };
+
+	it('puts every stat point where the role says', () => {
+		const mob = forgeMob(opts, custom);
+		expect(mob.stats).toMatchObject({ strength: 5, intelligence: 5, constitution: 5, dexterity: 5 });
+		expect(mob.stats.charisma).toBe(5 + 5 * 40);
+		expect(mob.dr).toBeLessThan(mob.floor);
+		expect(mob.attacks.map((a) => a.kind)).toEqual(['spell', 'spell', 'ranged']);
+		expect(mob.attacks.filter((a) => a.kind === 'spell').every((a) => a.stat === 'charisma')).toBe(true);
+	});
+
+	it('draws attacks from the type table by kind, never repeating one', () => {
+		for (let n = 0; n < 50; n++) {
+			const attacks = forgeMob(opts, custom).attacks;
+			const names = attacks.map((a) => a.name);
+			expect(new Set(names).size).toBe(names.length);
+			expect(names).not.toContain('Gnaw');
+			const squeak = attacks.find((a) => a.name === 'Squeak of doom');
+			expect(squeak).toMatchObject({ kind: 'spell', damageType: 'Sonic', debuff: { name: 'Woozy' }, notes: 'Loud.' });
+			// Two table rows fit the three slots; the third keeps a generic name.
+			expect(names.filter((x) => /attack|^Spell/.test(x))).toHaveLength(1);
+		}
+	});
+
+	it('rolls distinct traits, skipping weight 0', () => {
+		for (let n = 0; n < 30; n++) {
+			const traits = rollTraits(findType('Rat-kin', [type]));
+			expect(traits.map((t) => t.name).sort()).toEqual(['Filthy', 'Swarm']);
+			expect(traits.every((t) => t.rolled)).toBe(true);
+		}
+		expect(rollTraits(findType('Humanoid', [type]))).toEqual([]);
+	});
+
+	it('falls back to Even spread for a deleted role, and stays a valid pack', () => {
+		const mob = forgeMob({ ...opts, role: 'role-gone' }, custom);
+		expect(mob.attacks.map((a) => a.kind)).toEqual(['melee', 'ranged', 'spell']);
+		const s = saved({}, 50);
+		s.opts = opts;
+		s.mob = forgeMob(opts, custom);
+		s.traits = rollTraits(type);
+		expect(validate(crawlerForgePack([s], { author: '' })) ? [] : validate.errors?.slice(0, 5)).toEqual([]);
+	});
+
+	it('repairs stored definitions', () => {
+		expect(cleanRole({ id: 'r', name: 'x', attacks: ['bogus' as never], weights: {} as never })).toMatchObject({
+			attacks: ['melee', 'melee', 'melee'],
+			weights: { strength: 1, charisma: 1 },
+			spellStat: 'intelligence',
+			dr: 'normal',
+		});
+		expect(cleanType({ id: 't', traits: [{ name: 'a' } as never], attacks: [{ name: 'b', kind: 'x' } as never] })).toMatchObject({
+			traitRolls: 0,
+			traits: [{ name: 'a', details: '', weight: 1 }],
+			attacks: [{ name: 'b', kind: 'any', weight: 1 }],
+		});
+		expect(BUILTIN_ROLES.find((r) => r.id === 'showboat')).toMatchObject({ spellStat: 'charisma', dr: 'normal' });
 	});
 });
