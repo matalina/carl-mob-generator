@@ -2,7 +2,9 @@
 import { computed, nextTick, ref } from 'vue';
 import { levelRange, suggestLevel } from '../lib/generate';
 import { SIZE_NAMES } from '../lib/stats';
-import { CREATURE_TYPES, RANKS, ROLES } from '../lib/tables';
+import { BUILTIN_ROLES, findType } from '../lib/custom';
+import { customRoles, customTypes } from '../lib/library';
+import { CREATURE_TYPES, RANKS } from '../lib/tables';
 import type { SavedMob } from '../lib/types';
 
 const entry = defineModel<SavedMob>({ required: true });
@@ -26,6 +28,22 @@ function setFloor(v: string) {
 const armor = computed({
 	get: () => (opts.value.armor == null ? 'auto' : String(opts.value.armor)),
 	set: (v: string) => (opts.value.armor = v === 'auto' ? null : Number(v)),
+});
+
+const roleMissing = computed(
+	() => !BUILTIN_ROLES.some((r) => r.id === opts.value.role) && !customRoles.value.some((r) => r.id === opts.value.role),
+);
+const typeNames = computed(() => [
+	...customTypes.value.map((t) => t.name.trim()).filter(Boolean),
+	...CREATURE_TYPES.filter((n) => !findType(n, customTypes.value)),
+]);
+const matchedType = computed(() => findType(opts.value.creature, customTypes.value));
+const typeHint = computed(() => {
+	const t = matchedType.value;
+	if (!t) return '';
+	const attacks = t.attacks.filter((a) => a.name.trim()).length;
+	const traits = t.traits.filter((x) => x.name.trim()).length;
+	return `Your type: ${attacks} attack${attacks === 1 ? '' : 's'}, ${traits} trait${traits === 1 ? '' : 's'} (rolls ${t.traitRolls}).`;
 });
 
 const traitList = ref<HTMLElement>();
@@ -80,13 +98,17 @@ async function addTrait() {
 				<span>Type</span>
 				<input v-model="opts.creature" class="input" list="creature-types" maxlength="40" />
 				<datalist id="creature-types">
-					<option v-for="t in CREATURE_TYPES" :key="t" :value="t" />
+					<option v-for="t in typeNames" :key="t" :value="t" />
 				</datalist>
 			</label>
 			<label class="field">
 				<span>Role</span>
 				<select v-model="opts.role" class="input">
-					<option v-for="(label, key) in ROLES" :key="key" :value="key">{{ label }}</option>
+					<option v-if="roleMissing" :value="opts.role">Deleted role (rolls as Even spread)</option>
+					<option v-for="r in BUILTIN_ROLES" :key="r.id" :value="r.id">{{ r.name }}</option>
+					<optgroup v-if="customRoles.length" label="Your roles">
+						<option v-for="r in customRoles" :key="r.id" :value="r.id">{{ r.name.trim() || 'Unnamed role' }}</option>
+					</optgroup>
 				</select>
 			</label>
 			<label class="field">
@@ -99,6 +121,7 @@ async function addTrait() {
 				</select>
 			</label>
 		</div>
+		<p v-if="typeHint" class="-mt-2 text-xs text-amber-300/80">{{ typeHint }}</p>
 
 		<label class="field">
 			<span>AI description</span>
@@ -110,9 +133,16 @@ async function addTrait() {
 				<h3 class="text-xs font-medium tracking-wide text-stone-400 uppercase">Traits</h3>
 				<button type="button" class="btn btn-ghost px-2 py-1 text-xs" @click="addTrait">+ Add trait</button>
 			</div>
-			<p v-if="!entry.traits.length" class="text-xs text-stone-500">No traits. They're kept when you roll again.</p>
+			<p v-if="!entry.traits.length" class="text-xs text-stone-500">No traits. Ones you add are kept when you roll again.</p>
+			<p v-else-if="entry.traits.some((t) => t.rolled)" class="text-xs text-stone-500">
+				Traits marked <span class="text-amber-300">rolled</span> came from the type's table and change on the next roll. Keep one to pin it.
+			</p>
 			<ul ref="traitList" class="space-y-2">
-				<li v-for="(t, i) in entry.traits" :key="i" class="space-y-1.5 rounded-lg border border-stone-800 p-2">
+				<li v-for="(t, i) in entry.traits" :key="i" class="space-y-1.5 rounded-lg border p-2" :class="t.rolled ? 'border-amber-800/60' : 'border-stone-800'">
+					<div v-if="t.rolled" class="flex items-center justify-between text-[11px]">
+						<span class="rounded-full bg-amber-900/50 px-1.5 font-medium text-amber-300">rolled</span>
+						<button type="button" class="cursor-pointer text-stone-400 underline decoration-stone-700 hover:text-stone-200" @click="t.rolled = false">Keep</button>
+					</div>
 					<div class="flex gap-2">
 						<input v-model="t.name" class="input" placeholder="Trait name" aria-label="Trait name" />
 						<button type="button" class="btn btn-ghost px-2" aria-label="Remove trait" @click="entry.traits.splice(i, 1)">✕</button>

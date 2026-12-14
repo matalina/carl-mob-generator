@@ -1,10 +1,13 @@
 // The mob library, kept in this browser's local storage. Nothing leaves the device.
 import { ref, watch } from 'vue';
+import { cleanRole, cleanType, type CustomDefs, type RoleDef, type TypeDef } from './custom';
 import type { SavedMob } from './types';
 
 // Storage keys keep the old carl-mob-forge name so existing libraries stay put.
 const MOBS_KEY = 'carl-mob-forge:mobs';
 const SETTINGS_KEY = 'carl-mob-forge:settings';
+const ROLES_KEY = 'carl-mob-forge:roles';
+const TYPES_KEY = 'carl-mob-forge:types';
 
 export interface Settings {
 	author: string;
@@ -32,8 +35,26 @@ function persist(key: string, value: unknown) {
 export const mobs = ref<SavedMob[]>(load<SavedMob[]>(MOBS_KEY, []).filter((m) => m && m.id && m.mob));
 export const settings = ref<Settings>({ author: '', packName: '', lootPackName: '', ...load<Partial<Settings>>(SETTINGS_KEY, {}) });
 
+const loadRoles = () => load<Partial<RoleDef>[]>(ROLES_KEY, []).map(cleanRole).filter((r): r is RoleDef => !!r);
+const loadTypes = () => load<Partial<TypeDef>[]>(TYPES_KEY, []).map(cleanType).filter((t): t is TypeDef => !!t);
+
+/** The user's own roles and creature types. */
+export const customRoles = ref<RoleDef[]>(loadRoles());
+export const customTypes = ref<TypeDef[]>(loadTypes());
+export const customDefs = (): CustomDefs => ({ roles: customRoles.value, types: customTypes.value });
+
 watch(mobs, (v) => persist(MOBS_KEY, v), { deep: true });
 watch(settings, (v) => persist(SETTINGS_KEY, v), { deep: true });
+watch(customRoles, (v) => persist(ROLES_KEY, v), { deep: true });
+watch(customTypes, (v) => persist(TYPES_KEY, v), { deep: true });
+
+/** Adds or replaces a definition by id. */
+export function upsert<T extends { id: string }>(list: T[], item: T) {
+	const copy: T = JSON.parse(JSON.stringify(item));
+	const i = list.findIndex((x) => x.id === copy.id);
+	if (i === -1) list.push(copy);
+	else list.splice(i, 1, copy);
+}
 
 export function saveMob(mob: SavedMob) {
 	const copy: SavedMob = JSON.parse(JSON.stringify(mob));
@@ -101,5 +122,7 @@ export function removeAll(): string[] {
 // Keep other tabs in step.
 window.addEventListener('storage', (e) => {
 	if (e.key === MOBS_KEY) mobs.value = load<SavedMob[]>(MOBS_KEY, []);
+	if (e.key === ROLES_KEY) customRoles.value = loadRoles();
+	if (e.key === TYPES_KEY) customTypes.value = loadTypes();
 	if (e.key === SETTINGS_KEY) settings.value = { author: '', packName: '', lootPackName: '', ...load<Partial<Settings>>(SETTINGS_KEY, {}) };
 });

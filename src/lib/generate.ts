@@ -1,3 +1,4 @@
+import { type CustomDefs, findType, NO_CUSTOM, resolveRole, type RoleDef, type TypeDef } from './custom';
 import { statMod } from './stats';
 import {
 	AREAS,
@@ -11,13 +12,11 @@ import {
 	LEVEL_ROWS,
 	RANGES,
 	type Rank,
-	type Role,
-	ROLE_ATTACKS,
-	ROLE_WEIGHTS,
 	STAT_KEYS,
 	type StatKey,
 	type Weighted,
 } from './tables';
+import type { Trait } from './types';
 
 export interface ForgeOptions {
 	floor: number;
@@ -26,7 +25,8 @@ export interface ForgeOptions {
 	/** Size value 1–8. */
 	size: number;
 	creature: string;
-	role: Role;
+	/** A built-in role key or a custom role's id. */
+	role: string;
 	/** Extra DR from armor or hide; null picks one from the role. */
 	armor: number | null;
 }
@@ -126,11 +126,11 @@ export function suggestLevel(floor: number, rank: Rank): number {
 	return randInt(lo, hi);
 }
 
-function rollStats(level: number, rank: Rank, role: Role): Record<StatKey, number> {
+function rollStats(level: number, rank: Rank, role: RoleDef): Record<StatKey, number> {
 	const tier = BOSS_TIERS[rank];
 	const base = tier ? 5 : 1;
 	const stats = Object.fromEntries(STAT_KEYS.map((k) => [k, base])) as Record<StatKey, number>;
-	const weights: Weighted<StatKey> = STAT_KEYS.map((k) => [k, ROLE_WEIGHTS[role][k]]);
+	const weights: Weighted<StatKey> = STAT_KEYS.map((k) => [k, role.weights[k]]);
 	for (let left = (tier ? tier.perLevel : 3) * level; left > 0; left--) stats[pick(weights)]++;
 	return stats;
 }
@@ -141,26 +141,61 @@ function moveFor(size: number): number {
 	return 20;
 }
 
-function rollDr(floor: number, role: Role, size: number, armor: number | null): number {
+function rollDr(floor: number, role: RoleDef, size: number, armor: number | null): number {
 	if (armor != null) return floor + armor;
-	if (role === 'caster') return Math.max(0, floor - randInt(1, 2));
-	if (role === 'brute' && (size >= 5 || Math.random() < 0.5)) return floor + randInt(1, 2);
+	if (role.dr === 'lower') return Math.max(0, floor - randInt(1, 2));
+	if (role.dr === 'higher' && (size >= 5 || Math.random() < 0.5)) return floor + randInt(1, 2);
 	return floor;
 }
 
-function rollAttacks(level: number, rank: Rank, role: Role, mods: Record<StatKey, number>): ForgedAttack[] {
+/** Draws up to `count` distinct rows from a weighted table; rows weighted 0 never come up. */
+function draw<T extends { weight: number }>(rows: T[], count: number): T[] {
+	const left = rows.filter((r) => r.weight > 0);
+	const out: T[] = [];
+	while (out.length < count && left.length) {
+		const row = pick(left.map((r): [T, number] => [r, r.weight]));
+		out.push(row);
+		left.splice(left.indexOf(row), 1);
+	}
+	return out;
+}
+
+/** Traits rolled from a type's table, marked so the next roll replaces them. */
+export function rollTraits(type: TypeDef | undefined): Trait[] {
+	if (!type) return [];
+	return draw(
+		type.traits.filter((t) => t.name.trim()),
+		type.traitRolls,
+	).map((t) => ({ name: t.name.trim(), details: t.details, rolled: true }));
+}
+
+const canonicalDamage = (name: string) => DAMAGE_TYPE_NAMES.find((d) => d.toLowerCase() === name.trim().toLowerCase());
+
+function rollAttacks(
+	level: number,
+	rank: Rank,
+	role: RoleDef,
+	type: TypeDef | undefined,
+	mods: Record<StatKey, number>,
+): ForgedAttack[] {
 	const boss = rank !== 'Mob';
 	const count = boss ? 3 : level <= 4 ? 1 : 2;
-	const kinds = ROLE_ATTACKS[role].slice(0, count);
+	const kinds = role.attacks.slice(0, count);
 	const baseDice = diceForLevel(level);
 	const seen: Record<string, number> = {};
+	// The type's attack table; a row is used at most once per mob.
+	const table = (type?.attacks ?? []).filter((a) => a.name.trim() && a.weight > 0);
 
 	return kinds.map((kind, i) => {
-		const stat: StatKey =
-			kind === 'melee' ? 'strength' : kind === 'ranged' ? 'dexterity' : role === 'showboat' ? 'charisma' : 'intelligence';
+		const stat: StatKey = kind === 'melee' ? 'strength' : kind === 'ranged' ? 'dexterity' : role.spellStat;
 		seen[kind] = (seen[kind] ?? 0) + 1;
 		const repeats = kinds.filter((k) => k === kind).length > 1;
-		const name = repeats ? `${ATTACK_LABELS[kind]} ${seen[kind]}` : ATTACK_LABELS[kind];
+		const [entry] = draw(
+			table.filter((a) => a.kind === kind || a.kind === 'any'),
+			1,
+		);
+		if (entry) table.splice(table.indexOf(entry), 1);
+		const name = entry ? entry.name.trim() : repeats ? `${ATTACK_LABELS[kind]} ${seen[kind]}` : ATTACK_LABELS[kind];
 
 		// Area attacks and attacks with a Debuff each lose 1d (p. 273).
 		let dice = baseDice;
@@ -175,10 +210,12 @@ function rollAttacks(level: number, rank: Rank, role: Role, mods: Record<StatKey
 		const armorPiercing = kind !== 'spell' && Math.random() < 0.08;
 		let debuff: ForgedAttack['debuff'] = null;
 		const debuffChance = boss ? (i === 0 ? 0.9 : 0.5) : 0.45;
-		if (Math.random() < debuffChance) {
+		// A table row that names a Debuff always carries it.
+		const fixedDebuff = entry?.debuff.trim();
+		if (fixedDebuff || Math.random() < debuffChance) {
 			dice--;
 			// Weak attacks apply the Debuff on any hit; strong ones on a Major Evade Fail (p. 273).
-			debuff = { name: pick(DEBUFFS), on: dice <= 1 || Math.random() < 0.5 ? 'hit' : 'majorFail' };
+			debuff = { name: fixedDebuff || pick(DEBUFFS), on: dice <= 1 || Math.random() < 0.5 ? 'hit' : 'majorFail' };
 		}
 
 		return {
@@ -188,21 +225,25 @@ function rollAttacks(level: number, rank: Rank, role: Role, mods: Record<StatKey
 			mod: mods[stat],
 			diceCount: Math.max(1, dice),
 			die: pick(DIE_SIZES),
-			damageType: pick(DAMAGE_TYPES[kind]),
+			damageType: (entry && canonicalDamage(entry.damageType)) || pick(DAMAGE_TYPES[kind]),
 			rangeFt: pick(RANGES[kind]),
 			area,
 			splash,
 			armorPiercing,
 			debuff,
+			...(entry?.notes.trim() ? { notes: entry.notes.trim() } : {}),
 		};
 	});
 }
 
-export function forgeMob(opts: ForgeOptions): ForgedMob {
+/** `custom` supplies the user's own roles and types; the built-ins always work without it. */
+export function forgeMob(opts: ForgeOptions, custom: CustomDefs = NO_CUSTOM): ForgedMob {
 	const floor = Math.min(18, Math.max(1, Math.round(opts.floor)));
 	const level = Math.max(1, Math.round(opts.level));
 	const tier = BOSS_TIERS[opts.rank];
-	const stats = rollStats(level, opts.rank, opts.role);
+	const role = resolveRole(opts.role, custom.roles);
+	const type = findType(opts.creature, custom.types);
+	const stats = rollStats(level, opts.rank, role);
 	const mods = Object.fromEntries(STAT_KEYS.map((k) => [k, statMod(stats[k])])) as Record<StatKey, number>;
 
 	return {
@@ -213,9 +254,9 @@ export function forgeMob(opts: ForgeOptions): ForgedMob {
 		creature: opts.creature,
 		hpSlots: tier ? tier.hb + floor : Math.min(level, 10),
 		move: moveFor(opts.size),
-		dr: rollDr(floor, opts.role, opts.size, opts.armor),
+		dr: rollDr(floor, role, opts.size, opts.armor),
 		stats,
-		attacks: rollAttacks(level, opts.rank, opts.role, mods),
+		attacks: rollAttacks(level, opts.rank, role, type, mods),
 	};
 }
 
